@@ -1,0 +1,93 @@
+use book_store
+db.createCollection("books" , {
+  validator: {
+    $jsonSchema : {
+      required :["title"]
+    }
+  }
+})
+
+db.books.createIndex({title : 1})
+
+db.authors.insertOne({ name : "author1" , nationality : "British"})
+
+db.createCollection("logs" , {capped : true , size : 1048576})
+
+db.books.insertOne(
+    {
+        title : "Book1",
+        author : "Ali",
+        year : 2020,
+        genres : ["Fantasy" , "Adventure"]
+    }
+)
+
+
+db.books.insertMany([
+  {
+    title: "Future",
+    author: "George Orwell",
+    year: 2020,
+    genres: ["Science Fiction"]
+  },
+  {
+    title: "To Kill a Mockingbird",
+    author: "Harper Lee",
+    year: 1960,
+    genres: ["Classic", "Fiction"]
+  },
+  {
+    title: "Brave New World",
+    author: "Aldous Huxley",
+    year: 2006,
+    genres: ["Dystopian", "Science Fiction"]
+  }
+])
+
+
+db.logs.insertOne(
+  {
+    book_id : new objectId("6a1b930521ee16d43aa45417"),
+    action : "borrowed"
+  }
+)
+
+db.books.updateOne({title : "Future"} , { $set : {year : 2022}})
+
+db.books.findOne({title : "Brave New World"})
+
+db.books.find({year : {$gte : 1990 , $lte : 2010}})
+
+db.books.find({genres : {$eq : "Science Fiction"}})
+
+db.books.aggregate([
+  {$sort : {year : -1}},
+  {$skip : 2},
+  {$limit : 3}
+])
+
+db.books.find({year : {$type : "int"}})
+
+db.books.find({ genres: { $nin: ["Science Fiction", "Adventure"] } })
+
+db.books.deleteMany({year : {$lt : 2000}})
+
+db.books.aggregate([
+  {$match : {year : {$gt : 2000}}},
+  {$sort : {year : -1}}
+])
+
+db.books.aggregate([
+  {$match : {year : {$gt : 2000}}},
+  {$project : {genres : 0 , _id : 0}}
+])
+
+db.books.aggregate([
+  {$unwind : "$genres"}
+])
+
+db.logs.aggregate([
+  {$lookup :{from : "books" , localField : "book_id" , foreignField : "_id" , as : "book_details" , pipeline : [{$project : {_id : 0, genres : 0}} ]}},
+  {$project : {_id : 0 , genres :0 , book_id : 0}}
+])
+
